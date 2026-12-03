@@ -1,9 +1,3 @@
-"""
-Unit tests for colour adjustments (core/library/color layer).
-
-Each adjuster follows the same interface (``apply(img)``), so they can
-be exercised generically through a common base class.
-"""
 import numpy as np
 import pytest
 

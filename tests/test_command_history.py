@@ -1,9 +1,3 @@
-"""
-Unit tests for the undo/redo command history (services/history layer).
-
-Uses a fake command implementing the DocumentCommand interface
-(Programming to an Interface) so the history is tested in isolation.
-"""
 from services.history import CommandHistory, DocumentCommand
 
 

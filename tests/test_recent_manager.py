@@ -1,9 +1,3 @@
-"""
-Unit tests for RecentManager (core/files layer).
-
-The storage path is injected per test (Dependency Inversion), so no
-real application data is ever touched.
-"""
 import json
 
 from core.files.recent_manager import DEFAULT_FILE_PATH, RecentManager

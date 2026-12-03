@@ -1,8 +1,3 @@
-"""
-Unit tests for pure image transforms (core/library/transform layer).
-
-These functions are NumPy/OpenCV based and UI-free, so they run headless.
-"""
 import numpy as np
 import pytest
 

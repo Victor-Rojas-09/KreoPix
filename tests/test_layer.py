@@ -1,8 +1,3 @@
-"""
-Unit tests for the Layer model (core/image layer of the architecture).
-
-The model is UI-free, so it can be tested headless with Pillow only.
-"""
 from PIL import Image
 
 from core.image.layer import Layer

@@ -75,7 +75,7 @@ KreoPix/
 ### Install dev dependencies
 
 ```bash
-pip install -r requirements-dev.txt
+pip install -r requirements.txt
 ```
 
 ### Run the tests
@@ -95,23 +95,6 @@ The test suite covers the headless layers only (no GUI needed):
 | `tests/test_recent_manager.py` | recent-projects persistence, trimming, corruption recovery |
 
 Tests inject their own storage path (`RecentManager(file_path=...)`), so they never touch the real `data/` folder.
-
----
-
-## Recent Fixes and Improvements
-
-- **Automated tests (pytest)** — added a 60-test suite for the model/service layers (`requirements-dev.txt`, `pytest.ini`, `tests/`).
-- **`RecentManager` rewritten (SOLID/DIP)** —
-  - the storage path is resolved from the **project root via `pathlib`**, no longer from the current working directory (fixes crashes when launching the app from another folder);
-  - the path is **injectable** through the constructor, keeping the class testable and decoupled;
-  - added the missing **`remove_recent()`** method (previously called by `AppController.request_open_recent` but never implemented → `AttributeError` when a recent file was missing);
-  - added `clear()` and graceful recovery from corrupted/non-list JSON files instead of crashing.
-- **`ImageRotator` bug fix** — floating-point noise (e.g. `cos(90°) ≈ 6e-17`) made `np.ceil` grow the output canvas by 1 px on exact rotations (90°/360°). An epsilon now absorbs the noise.
-- **`requirements.txt` re-encoded** — converted from UTF-16 to UTF-8 (some tools could not read it) and removed the redundant `tk==0.1.0` package (Tkinter ships with Python; that PyPI package is unrelated).
-- **Repository hygiene** — added `.gitignore` (venv, IDE files, `__pycache__`, `.pytest_cache`) and untracked the runtime-generated `data/recent_projects.json`.
-- **README** — fixed the run command (`python -m KreoPix` only works from the parent directory; `python .` is the correct way from the repo root) and documented the architecture, tests and changes.
-
----
 
 ## 📄 License
 
