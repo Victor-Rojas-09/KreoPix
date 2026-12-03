@@ -18,8 +18,10 @@ class ImageRotator:
 
         cos_t = abs(M[0, 0])
         sin_t = abs(M[0, 1])
-        out_W = int(np.ceil(H * sin_t + W * cos_t))
-        out_H = int(np.ceil(H * cos_t + W * sin_t))
+        # Epsilon before ceil absorbs float noise (e.g. cos(90°) ≈ 6e-17),
+        # which would otherwise turn an exact integer size into size + 1.
+        out_W = int(np.ceil(H * sin_t + W * cos_t - 1e-9))
+        out_H = int(np.ceil(H * cos_t + W * sin_t - 1e-9))
 
         # Shift centre to the expanded canvas
         M[0, 2] += (out_W - W) / 2.0
