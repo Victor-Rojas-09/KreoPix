@@ -1,7 +1,7 @@
 import math
 from dataclasses import dataclass
-from services.brushes.brush_cache import BrushCache
-from services.brushes.brush_engine import BrushEngine
+from core.brush.cache import BrushCache
+from core.brush.engine import BrushEngine
 
 @dataclass
 class BrushPoint:

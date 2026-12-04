@@ -1,9 +1,7 @@
 from PIL import Image
 from core.image.layer import Layer
-from services.filters.filter_service import (
-    BlendService,
-    FilterService
-)
+from core.library.blending import BlendService
+from core.library.filters.registry import FilterService
 
 class ImageFormat:
     """Editable document with multiple layers."""

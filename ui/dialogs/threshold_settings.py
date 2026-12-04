@@ -1,5 +1,5 @@
 import tkinter as tk
-from services.filters.filter_service import FILTER_REGISTRY
+from core.library.filters.registry import FILTER_REGISTRY
 from services.color.threshold_stack import ThresholdStackService
 from ui.widgets.helpers import WindowPositioner
 

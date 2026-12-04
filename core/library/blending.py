@@ -1,3 +1,10 @@
+"""Image blending primitives.
+
+Pure domain code (Pillow/NumPy only) shared by document compositing and
+the layer-merge services. Keeping it in ``core`` removes the previous
+dependency of ``core.image`` on the services layer.
+"""
+
 from PIL import Image
 import numpy as np
 
@@ -26,13 +33,13 @@ class BlendAdapter:
     def _compute_overlap(self, base, overlay, x, y):
         """Compute overlapping region between base and overlay given position."""
 
-        H, W = base.shape[:2]
-        h, w = overlay.shape[:2]
+        height, width = base.shape[:2]
+        overlay_h, overlay_w = overlay.shape[:2]
 
-        x_end = min(x + w, W)
-        y_end = min(y + h, H)
+        x_end = min(x + overlay_w, width)
+        y_end = min(y + overlay_h, height)
 
-        if x >= W or y >= H:
+        if x >= width or y >= height:
             return None  # no overlap
 
         base_crop = base[y:y_end, x:x_end]
@@ -51,7 +58,7 @@ class BlendAdapter:
         return self._blend(base_pil, overlay_pil, mode="average", position=position)
 
     def _blend(self, base_pil, overlay_pil, mode, position):
-        """Blend using pixel addition."""
+        """Blend using the requested mode."""
 
         base_np = self._to_numpy(base_pil)
         overlay_np = self._to_numpy(overlay_pil)
@@ -77,3 +84,26 @@ class BlendAdapter:
         result[y1:y2, x1:x2] = blended
 
         return self._to_pil(result)
+
+
+class BlendService:
+    """High-level service for blending and merging images."""
+
+    def __init__(self):
+        self._adapter = BlendAdapter()
+
+    def blend(self, base_image: Image.Image, top_image: Image.Image) -> Image.Image:
+        """Standard alpha compositing."""
+
+        if base_image is None:
+            return top_image
+
+        if top_image is None:
+            return base_image
+
+        return Image.alpha_composite(base_image, top_image)
+
+    def blend_average(self, base_image: Image.Image, top_image: Image.Image) -> Image.Image:
+        """Blend using pixel averaging."""
+
+        return self._adapter.blend_average(base_image, top_image)

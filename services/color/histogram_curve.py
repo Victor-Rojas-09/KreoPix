@@ -3,7 +3,7 @@ from PIL import Image
 
 from core.library.color.histogram import Histogram
 from core.library.color.curve_processor import CurveProcessor
-from services.filters.utils import pil_to_numpy
+from core.image.conversion import pil_to_numpy
 
 
 class HistogramCurveService:

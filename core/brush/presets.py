@@ -1,5 +1,5 @@
 from core.brush.brush_core import BaseBrushType, BrushFactory
-from services.brushes.brush_cache import BrushCache
+from core.brush.cache import BrushCache
 
 class AirbrushType(BaseBrushType):
     """Soft brush with low opacity for smooth, airbrush like effects."""

@@ -7,7 +7,7 @@ from core.library.color.adjustments import (
     GreenAdjust,
     BlueAdjust,
 )
-from services.filters.utils import pil_to_numpy, numpy_to_pil
+from core.image.conversion import pil_to_numpy, numpy_to_pil
 
 
 class ColorAdjustmentService:

@@ -1,7 +1,7 @@
 import tkinter as tk
 from ui.widgets.sliders import BlueSlider
 from ui.features.sidebar.layer_row import LayerRow
-from services.filters.filter_service import FILTER_REGISTRY
+from core.library.filters.registry import FILTER_REGISTRY
 
 
 class LayersPanel(tk.Frame):

@@ -1,64 +1,92 @@
-from tkinter import filedialog
-from services.images.image_service import ImageService
+"""File I/O for images and editable projects.
+
+This service is intentionally free of any UI toolkit dependency: callers
+provide paths, and user-facing dialogs live in the view layer.
+"""
+
+from pathlib import Path
+
+from PIL import Image
+
 from core.image.image_format import ImageFormat
+from services.images.image_service import ImageService
+
+
+class FileServiceError(Exception):
+    """User-facing file operation error (message is safe to show in a dialog)."""
+
 
 class FileService:
     """Handles file I/O operations for ImageFormat documents."""
 
-    def open_image(self):
-        """Open an image using a file dialog and wrap it in ImageFormat."""
+    IMAGE_EXTENSIONS = (".png", ".jpg", ".jpeg", ".bmp")
 
-        path = filedialog.askopenfilename(
-            title="Open Image",
-            filetypes=[
-                ("Image Files", "*.png *.jpg *.jpeg *.bmp"),
-                ("PNG", "*.png"),
-                ("JPEG", "*.jpg *.jpeg"),
-                ("Bitmap", "*.bmp"),
-                ("All Files", "*.*"),
-            ]
-        )
+    def open_from_path(self, path) -> ImageFormat:
+        """Open an image file from a known path and wrap it in an ImageFormat.
+
+        Raises:
+            FileServiceError: when the path is invalid or the image cannot be read.
+        """
 
         if not path:
-            return None, None
-        try:
-            image_format = ImageService.open_image_format(path)
-            return image_format, path
-        except Exception as e:
-            print(f"Error opening file: {e}")
-            return None, None
+            raise FileServiceError("No file path was provided.")
 
-    def open_from_path(self, path):
-        """Open an image directly from a known path and wrap in ImageFormat."""
+        file_path = Path(path)
+
+        if not file_path.exists():
+            raise FileServiceError(f"File not found:\n{file_path}")
+
+        if not file_path.is_file():
+            raise FileServiceError(f"The path is not a file:\n{file_path}")
 
         try:
-            return ImageService.open_image_format(path)
-        except Exception as e:
-            print(f"Error opening recent file: {e}")
+            return ImageService.open_image_format(str(file_path))
+        except Exception as exc:
+            raise FileServiceError(
+                f"The image could not be opened:\n{file_path}\n\n{exc}"
+            ) from exc
+
+    def save_project(self, image_format: ImageFormat | None, path) -> str | None:
+        """Save the document to disk as a flattened image.
+
+        Editable project persistence is handled by the project format in a
+        dedicated layer; this method keeps the current flattened-save behaviour.
+        """
+
+        if image_format is None:
             return None
 
-    def save_project(self, image_format: ImageFormat):
-        """Save the current ImageFormat to disk as PNG/JPEG."""
+        return self.export_image(image_format, path)
 
-        if not image_format:
+    def export_image(self, image_format: ImageFormat | None, path) -> str | None:
+        """Composite the document and export it as a flat image file."""
+
+        if image_format is None:
             return None
-
-        path = filedialog.asksaveasfilename(
-            title="Save Project",
-            defaultextension=".png",
-            filetypes=[
-                ("PNG", "*.png"),
-                ("JPEG", "*.jpg"),
-                ("All Files", "*.*"),
-            ]
-        )
 
         if not path:
-            return None
+            raise FileServiceError("No file path was provided.")
+
+        final_image = image_format.composite()
+
+        if final_image is None:
+            raise FileServiceError("The document has no visible layers to export.")
+
+        file_path = Path(path)
+        extension = file_path.suffix.lower()
+
         try:
-            final_image = image_format.composite()
-            final_image.save(path)
-            return path
-        except Exception as e:
-            print(f"Error saving file: {e}")
-            return None
+            if extension in (".jpg", ".jpeg"):
+                # JPEG does not support alpha; flatten onto a white background.
+                rgba = final_image.convert("RGBA")
+                background = Image.new("RGB", rgba.size, (255, 255, 255))
+                background.paste(rgba, mask=rgba.getchannel("A"))
+                background.save(file_path, quality=95)
+            else:
+                final_image.save(file_path)
+        except Exception as exc:
+            raise FileServiceError(
+                f"The file could not be saved:\n{file_path}\n\n{exc}"
+            ) from exc
+
+        return str(file_path)

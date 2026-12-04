@@ -32,8 +32,13 @@ class MenuBar:
         file_menu.add_separator()
 
         file_menu.add_command(
-            label="Save",
+            label="Save Project",
             command=self.controller.request_save,
+        )
+
+        file_menu.add_command(
+            label="Export Image",
+            command=self.controller.request_export,
         )
 
         file_menu.add_separator()

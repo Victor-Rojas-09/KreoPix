@@ -1,5 +1,5 @@
 from PIL import Image
-from services.filters.filter_service import FilterService
+from core.library.filters.registry import FilterService
 
 
 class ThresholdStackService:

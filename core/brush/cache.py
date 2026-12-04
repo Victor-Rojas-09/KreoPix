@@ -1,4 +1,4 @@
-from .brush_utils import BrushUtils
+from core.brush.utils import BrushUtils
 
 class BrushCache:
     """Caches brush masks to avoid recomputing them for the same size and type."""

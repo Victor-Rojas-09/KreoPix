@@ -1,5 +1,5 @@
 from PIL import Image
-from services.filters.utils import pil_to_numpy, numpy_to_pil
+from core.image.conversion import pil_to_numpy, numpy_to_pil
 
 from core.library.color.channels import (
     RedChannel,
@@ -231,17 +231,3 @@ class FilterService:
             validated_params[param_name] = value
 
         return validated_params
-
-class BlendService:
-    """Service responsible for blending two images."""
-
-    def blend(self, base_image: Image.Image, top_image: Image.Image) -> Image.Image:
-        """Blend two images using alpha compositing."""
-
-        if base_image is None:
-            return top_image
-
-        if top_image is None:
-            return base_image
-
-        return Image.alpha_composite(base_image, top_image)

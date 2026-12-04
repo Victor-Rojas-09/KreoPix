@@ -6,11 +6,17 @@ from core.state.app_state import AppState
 from controllers.app_editor import EditorSession
 from ui.dialogs.confirm_exit import ConfirmExitDialog
 from ui.dialogs.new_project import NewProjectDialog
+from ui.dialogs.file_dialogs import (
+    ask_open_path,
+    ask_save_project_path,
+    ask_export_image_path,
+)
+from services.files.file_service import FileServiceError
 from services.images.image_service import ImageService
 from services.brushes.color_picker_service import ColorPickerService
 from services.brushes.fill_service import FillService
 from services.selection import SelectionService
-from services.merge.blend_service import BlendService
+from core.library.blending import BlendService
 from services.color import (
     HistogramCurveService,
     ColorAdjustmentService,
@@ -319,17 +325,21 @@ class AppController:
         NewProjectDialog(self.root, self._create_project)
 
     def request_open(self):
-        """Open project using file dialog."""
+        """Open an image or project using a file dialog."""
 
-        document, path = self.file_service.open_image()
-        if not document:
+        path = ask_open_path()
+        if not path:
             return
 
-        title = os.path.basename(path) if path else "Untitled"
-        self._add_session(document, title, path)
-        if path:
-            self.recent_manager.add_recent(path)
+        try:
+            document = self.file_service.open_from_path(path)
+        except FileServiceError as exc:
+            messagebox.showerror("Error", str(exc))
+            return
 
+        title = os.path.basename(path) or "Untitled"
+        self._add_session(document, title, path)
+        self.recent_manager.add_recent(path)
         self._go_to_editor()
 
     def request_open_recent(self, path):
@@ -337,31 +347,53 @@ class AppController:
 
         try:
             document = self.file_service.open_from_path(path)
-            if not document:
-                return
-            title = os.path.basename(path)
-            self._add_session(document, title, path)
-            self.recent_manager.add_recent(path)
-            self._go_to_editor()
+        except FileServiceError as exc:
+            messagebox.showerror("Error", str(exc))
 
-        except FileNotFoundError:
-            messagebox.showerror("Error", f"File not found:\n{path}")
-            self.recent_manager.remove_recent(path)
+            if not os.path.exists(path):
+                self.recent_manager.remove_recent(path)
+            return
 
-        except Exception as e:
-            messagebox.showerror("Error", f"The project could not be opened:\n{e}")
+        title = os.path.basename(path)
+        self._add_session(document, title, path)
+        self.recent_manager.add_recent(path)
+        self._go_to_editor()
 
     def request_save(self):
-        """Save current project."""
+        """Save the current project."""
 
         document = self.state.get_format()
         if not document:
             return
 
-        path = self.file_service.save_project(document)
+        path = ask_save_project_path()
+        if not path:
+            return
 
-        if path:
-            self.recent_manager.add_recent(path)
+        try:
+            saved = self.file_service.save_project(document, path)
+        except FileServiceError as exc:
+            messagebox.showerror("Error", str(exc))
+            return
+
+        if saved:
+            self.recent_manager.add_recent(saved)
+
+    def request_export(self):
+        """Export the current document as a flattened image."""
+
+        document = self.state.get_format()
+        if not document:
+            return
+
+        path = ask_export_image_path()
+        if not path:
+            return
+
+        try:
+            self.file_service.export_image(document, path)
+        except FileServiceError as exc:
+            messagebox.showerror("Error", str(exc))
 
     def request_exit(self):
         """Handle exit request."""
