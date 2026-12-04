@@ -41,6 +41,11 @@ class ImageFormat:
     def _validate_size(width, height) -> tuple[int, int]:
         """Validate canvas dimensions and return them as integers."""
 
+        if isinstance(width, float) and not width.is_integer():
+            raise ValueError("Canvas dimensions must be whole numbers.")
+        if isinstance(height, float) and not height.is_integer():
+            raise ValueError("Canvas dimensions must be whole numbers.")
+
         try:
             width = int(width)
             height = int(height)
