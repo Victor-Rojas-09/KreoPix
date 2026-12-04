@@ -139,23 +139,7 @@ class MenuBar:
     def _activate_tool(self, tool_name: str):
         """Switch tool using the same logic as keyboard shortcuts."""
 
-        if not self.controller.state.has_format():
-            return
-
-        from core.brush.presets import create_hard_brush, create_eraser
-
-        self.controller.request_set_tool(tool_name)
-
-        if tool_name == "brush":
-            self.controller.request_set_brush_by_preset(
-                create_hard_brush,
-                self.controller.state.get_color()
-            )
-        elif tool_name == "eraser":
-            self.controller.request_set_brush_by_preset(create_eraser)
-
-        if hasattr(self.controller, "_sync_tools_highlight"):
-            self.controller.sync_tools_highlight()
+        self.controller.activate_tool(tool_name)
 
     def _merge_two(self, use_average: bool):
         """Trigger merge of top 2 visible layers."""
