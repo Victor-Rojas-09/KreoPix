@@ -53,6 +53,9 @@ class TransformController:
         document = self._ctx.state.get_format()
         base_image = document.composite()
 
+        if base_image is None:
+            base_image = Image.new("RGBA", document.get_size(), (0, 0, 0, 0))
+
         result_np = self._transform_service.get_preview(session)
 
         return self._transform_service.composite_on_layer(base_image, session, result_np)

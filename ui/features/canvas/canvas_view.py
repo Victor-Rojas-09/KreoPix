@@ -167,6 +167,12 @@ class CanvasView(tk.Frame):
         else:
             composite = document.composite()
 
+        if composite is None:
+            # Every layer is hidden: clear the canvas instead of showing stale pixels.
+            self.current_image = None
+            self.canvas.delete("all")
+            return
+
         self.display_image(composite)
 
     def _on_resize(self, event):

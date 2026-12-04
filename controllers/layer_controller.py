@@ -71,7 +71,8 @@ class LayerController:
 
         layers = self._ctx.state.get_layers()
 
-        if not layers:
+        if len(layers) <= 1:
+            # Keep at least one layer so the document stays renderable.
             return
 
         index = self._ctx.state.selected_layer_index

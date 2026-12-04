@@ -68,6 +68,14 @@ class FileService:
         if image_format is None:
             return None
 
+        if not path:
+            raise FileServiceError("No file path was provided.")
+
+        if Path(path).suffix.lower() != PROJECT_EXTENSION:
+            raise FileServiceError(
+                f"Projects must use the {PROJECT_EXTENSION} extension."
+            )
+
         try:
             return save_project(image_format, path)
         except ProjectFormatError as exc:
@@ -82,13 +90,18 @@ class FileService:
         if not path:
             raise FileServiceError("No file path was provided.")
 
+        file_path = Path(path)
+        extension = file_path.suffix.lower()
+
+        if extension not in self.IMAGE_EXTENSIONS:
+            raise FileServiceError(
+                "Unsupported export format. Use PNG, JPEG or BMP."
+            )
+
         final_image = image_format.composite()
 
         if final_image is None:
             raise FileServiceError("The document has no visible layers to export.")
-
-        file_path = Path(path)
-        extension = file_path.suffix.lower()
 
         try:
             if extension in (".jpg", ".jpeg"):

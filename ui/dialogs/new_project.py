@@ -1,5 +1,7 @@
 import tkinter as tk
+from tkinter import messagebox
 
+from core.image.image_format import MAX_DIMENSION
 from ui.widgets.helpers import WindowPositioner
 
 
@@ -130,14 +132,28 @@ class NewProjectDialog(tk.Toplevel):
         ).pack(side="right")
 
     def _confirm(self):
-        """Confirm project creation."""
+        """Confirm project creation after validating the dimensions."""
 
-        width = self.width_var.get()
-        height = self.height_var.get()
-        name = (self.name_var.get() or "").strip() or "Untitled"
-
-        if width <= 0 or height <= 0:
+        try:
+            width = int(self.width_var.get())
+            height = int(self.height_var.get())
+        except (tk.TclError, ValueError):
+            messagebox.showerror(
+                "Invalid size",
+                "Width and height must be whole numbers.",
+                parent=self,
+            )
             return
+
+        if width <= 0 or height <= 0 or width > MAX_DIMENSION or height > MAX_DIMENSION:
+            messagebox.showerror(
+                "Invalid size",
+                f"Width and height must be between 1 and {MAX_DIMENSION} pixels.",
+                parent=self,
+            )
+            return
+
+        name = (self.name_var.get() or "").strip() or "Untitled"
 
         self.on_confirm(width, height, name)
 

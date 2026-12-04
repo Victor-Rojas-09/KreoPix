@@ -140,6 +140,11 @@ class AppState:
 
         layers = self.get_layers()
 
+        try:
+            index = int(index)
+        except (TypeError, ValueError):
+            index = 0
+
         if not layers:
             self.selected_layer_index = 0
         else:

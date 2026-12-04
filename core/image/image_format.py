@@ -3,6 +3,8 @@ from core.image.layer import Layer
 from core.library.blending import BlendService
 from core.library.filters.registry import FilterService
 
+MAX_DIMENSION = 10000
+
 
 class ImageFormat:
     """Editable document with multiple layers."""
@@ -22,24 +24,46 @@ class ImageFormat:
         self._layer_cache = {}
 
         if image:
-            self.width, self.height = image.size
+            self.width, self.height = self._validate_size(*image.size)
 
             bg = Image.new("RGBA", image.size, (255, 255, 255, 255))
             self.layers.append(Layer(bg, name="Background"))
             self.layers.append(Layer(image, name="Layer 1"))
 
         else:
-            self.width = width
-            self.height = height
+            self.width, self.height = self._validate_size(width, height)
 
             # Transparent background for blank project
-            bg = Image.new("RGBA", (width, height), (255, 255, 255, 255))
+            bg = Image.new("RGBA", (self.width, self.height), (255, 255, 255, 255))
             self.layers.append(Layer(bg, name="Background"))
+
+    @staticmethod
+    def _validate_size(width, height) -> tuple[int, int]:
+        """Validate canvas dimensions and return them as integers."""
+
+        try:
+            width = int(width)
+            height = int(height)
+        except (TypeError, ValueError) as exc:
+            raise ValueError("Canvas dimensions must be whole numbers.") from exc
+
+        if width <= 0 or height <= 0:
+            raise ValueError("Canvas dimensions must be positive.")
+
+        if width > MAX_DIMENSION or height > MAX_DIMENSION:
+            raise ValueError(
+                f"Canvas dimensions cannot exceed {MAX_DIMENSION} pixels."
+            )
+
+        return width, height
 
     def get_size(self):
         """Return project size (width, height)."""
 
-        return self.layers[0].image.size
+        if self.layers and self.layers[0].image is not None:
+            return self.layers[0].image.size
+
+        return self.width, self.height
 
     def get_layers(self):
         """Return all layers."""

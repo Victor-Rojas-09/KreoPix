@@ -21,7 +21,7 @@ from pathlib import Path
 
 from PIL import Image
 
-from core.image.image_format import ImageFormat
+from core.image.image_format import ImageFormat, MAX_DIMENSION
 from core.image.layer import Layer
 
 FORMAT_NAME = "kreopix-project"
@@ -187,6 +187,12 @@ def _validate_manifest(manifest) -> tuple[int, int]:
 
     if width <= 0 or height <= 0:
         raise ProjectFormatError("The project canvas size is invalid.")
+
+    if width > MAX_DIMENSION or height > MAX_DIMENSION:
+        raise ProjectFormatError(
+            f"The project canvas exceeds the maximum supported size "
+            f"({MAX_DIMENSION} px)."
+        )
 
     entries = manifest.get("layers")
     if not isinstance(entries, list) or not entries:
