@@ -25,6 +25,7 @@ class CanvasView(tk.Frame):
         self._build_viewport_area()
 
         # dependency injection
+        self.renderer = ImageRenderer()
         self.viewport = ViewportManager(self)
         self.interaction = InteractionHandler(self)
 
@@ -190,7 +191,7 @@ class CanvasView(tk.Frame):
         self.viewport.sync_transform()
 
         # Render image
-        tk_image, data = ImageRenderer.render(
+        tk_image, data = self.renderer.render(
             self.canvas,
             self.current_image,
             zoom=self.viewport.transform.zoom,

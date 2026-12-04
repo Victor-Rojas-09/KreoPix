@@ -123,13 +123,12 @@ class EditorScreen(tk.Frame):
         self.refresh()
 
     def refresh(self):
-        """Refresh the image."""
+        """Refresh the image through the single canvas rendering path."""
 
         if not self.controller.state.has_format():
             return
 
-        image = self.controller.state.current_format.composite()
-        self.canvas_panel.display_image(image)
+        self.canvas_panel.refresh_canvas()
 
     def refresh_layers(self):
         """Delegate to layers panel."""

@@ -2,10 +2,18 @@ from PIL import Image, ImageTk
 
 
 class ImageRenderer:
-    """Draw the full document image with viewport transform only."""
+    """Draw the full document image with viewport transform only.
 
-    @staticmethod
-    def render(canvas, pil_image, zoom: float, offset_x: float, offset_y: float):
+    The scaled display image is cached by source image and destination size,
+    so panning or drawing overlays no longer triggers a full LANCZOS resize.
+    """
+
+    def __init__(self):
+        self._cached_source = None
+        self._cached_size = None
+        self._cached_tk_image = None
+
+    def render(self, canvas, pil_image, zoom: float, offset_x: float, offset_y: float):
         """Render the full image scaled by zoom, placed at (offset_x, offset_y), anchor nw."""
 
         canvas.update_idletasks()
@@ -24,9 +32,23 @@ class ImageRenderer:
 
         disp_w = max(1, int(round(img_w * zoom)))
         disp_h = max(1, int(round(img_h * zoom)))
+        display_size = (disp_w, disp_h)
 
-        display_rgb = pil_image.convert("RGBA").resize((disp_w, disp_h), Image.Resampling.LANCZOS)
-        tk_image = ImageTk.PhotoImage(display_rgb)
+        if (
+            self._cached_source is pil_image
+            and self._cached_size == display_size
+            and self._cached_tk_image is not None
+        ):
+            tk_image = self._cached_tk_image
+        else:
+            display_rgb = pil_image.convert("RGBA").resize(
+                display_size, Image.Resampling.LANCZOS
+            )
+            tk_image = ImageTk.PhotoImage(display_rgb)
+
+            self._cached_source = pil_image
+            self._cached_size = display_size
+            self._cached_tk_image = tk_image
 
         canvas.delete("all")
         canvas.create_image(

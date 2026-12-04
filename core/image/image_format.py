@@ -3,6 +3,7 @@ from core.image.layer import Layer
 from core.library.blending import BlendService
 from core.library.filters.registry import FilterService
 
+
 class ImageFormat:
     """Editable document with multiple layers."""
 
@@ -13,6 +14,12 @@ class ImageFormat:
         Otherwise, create a blank background.
         """
         self.layers = []
+
+        self._filter_service = FilterService()
+        self._blend_service = BlendService()
+        self._cache_signature = None
+        self._cache_image = None
+        self._layer_cache = {}
 
         if image:
             self.width, self.height = image.size
@@ -54,13 +61,97 @@ class ImageFormat:
 
         return new_layer
 
+    # ==========================================================
+    # Rendering
+    # ==========================================================
+
+    @staticmethod
+    def _freeze_params(params) -> tuple:
+        """Return a hashable representation of filter parameters."""
+
+        if not params:
+            return ()
+
+        try:
+            return tuple(sorted((str(key), repr(value)) for key, value in params.items()))
+        except Exception:
+            return (repr(params),)
+
+    def _signature(self) -> tuple:
+        """Rendering signature: changes whenever visible pixels/state change."""
+
+        return tuple(
+            (
+                layer.image,
+                layer.revision,
+                layer.visible,
+                layer.opacity,
+                layer.filter_id,
+                self._freeze_params(layer.filter_params),
+            )
+            for layer in self.layers
+        )
+
+    def _render_layer(self, layer: Layer, filter_service: FilterService):
+        """Return the filtered, opacity-adjusted layer, cached by layer state."""
+
+        key = (
+            layer.image,
+            layer.revision,
+            layer.filter_id,
+            self._freeze_params(layer.filter_params),
+            layer.opacity,
+        )
+
+        cached = self._layer_cache.get(id(layer))
+
+        if cached is not None and cached[0] is layer and cached[1] == key:
+            return cached[2]
+
+        filtered_image = filter_service.apply(
+            layer.image,
+            layer.filter_id,
+            layer.filter_params
+        )
+
+        final_layer_image = layer.get_image_with_opacity(filtered_image)
+
+        self._layer_cache[id(layer)] = (layer, key, final_layer_image)
+
+        return final_layer_image
+
+    def _prune_layer_cache(self) -> None:
+        """Drop cache entries for layers that are no longer in the document."""
+
+        current_ids = {id(layer) for layer in self.layers}
+
+        for cached_id in [key for key in self._layer_cache if key not in current_ids]:
+            del self._layer_cache[cached_id]
+
     def composite(self, blend_service=None, filter_service=None):
-        """Render final image by compositing all visible layers."""
+        """Render the final image by compositing all visible layers.
+
+        Results are cached by layer identity/revision and filter state, so
+        repeated refreshes (tab switches, panning, selection overlays) do not
+        recompose the document. The returned image must be treated as read-only.
+        """
+
+        caching = blend_service is None and filter_service is None
 
         if blend_service is None:
-            blend_service = BlendService()
+            blend_service = self._blend_service
         if filter_service is None:
-            filter_service = FilterService()
+            filter_service = self._filter_service
+
+        signature = None
+
+        if caching:
+            signature = self._signature()
+
+            if signature == self._cache_signature:
+                return self._cache_image
+
+            self._prune_layer_cache()
 
         base_image = None
 
@@ -68,27 +159,29 @@ class ImageFormat:
             if not layer.visible:
                 continue
 
-            layer_image = layer.image
-            if layer_image is None:
+            if layer.image is None:
                 continue
 
-            # Apply filter
-            filtered_image = filter_service.apply(
-                layer_image,
-                layer.filter_id,
-                layer.filter_params
-            )
-
-            # Apply opacity
-            final_layer_image = layer.get_image_with_opacity(filtered_image)
+            if caching:
+                final_layer_image = self._render_layer(layer, filter_service)
+            else:
+                filtered_image = filter_service.apply(
+                    layer.image,
+                    layer.filter_id,
+                    layer.filter_params
+                )
+                final_layer_image = layer.get_image_with_opacity(filtered_image)
 
             if final_layer_image is None:
                 continue
 
-            # Blend
             if base_image is None:
-                base_image = final_layer_image.copy()
+                base_image = final_layer_image
             else:
                 base_image = blend_service.blend(base_image, final_layer_image)
+
+        if caching:
+            self._cache_signature = signature
+            self._cache_image = base_image
 
         return base_image
