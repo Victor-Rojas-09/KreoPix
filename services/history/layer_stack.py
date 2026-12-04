@@ -2,17 +2,20 @@ from core.image.layer import Layer
 from core.state.app_state import AppState
 from core.image.image_format import ImageFormat
 from services.history.command_base import DocumentCommand
-from services.history.layer_clone import clone_layer
 
 
 class AddLayerCommand(DocumentCommand):
-    """Undo removes the added layer at insert_index; redo reinserts a clone."""
+    """Undo removes the added layer at insert_index; redo reinserts it.
 
-    def __init__(self, state: AppState, document: ImageFormat, insert_index: int, added_layer_snapshot: Layer):
+    The layer object itself is kept so undo/redo never duplicates its pixels.
+    Linear history guarantees edits made after the insertion are undone first.
+    """
+
+    def __init__(self, state: AppState, document: ImageFormat, insert_index: int, added_layer: Layer):
         self._state = state
         self._document = document
         self._insert_index = insert_index
-        self._snapshot = clone_layer(added_layer_snapshot)
+        self._layer = added_layer
 
     @property
     def description(self) -> str:
@@ -21,32 +24,37 @@ class AddLayerCommand(DocumentCommand):
         return "Add layer"
 
     def undo(self) -> None:
-        """Undo removes the added layer at insert_index; redo reinserts a clone."""
+        """Remove the added layer from the document."""
 
-        # Also updates selection to a valid previous layer index.
-        if self._insert_index < len(self._document.layers):
-            self._document.layers.pop(self._insert_index)
+        layers = self._document.layers
+
+        if 0 <= self._insert_index < len(layers) and layers[self._insert_index] is self._layer:
+            layers.pop(self._insert_index)
+        elif self._layer in layers:
+            layers.remove(self._layer)
 
         self._state.selected_layer_index = max(0, self._insert_index - 1)
 
     def redo(self) -> None:
-        """Redo removes the added layer at insert_index; redo reinserts a clone."""
+        """Reinsert the same layer object at its original index."""
 
-        # Index is clamped to avoid out-of-bounds insertion.
-        layer = clone_layer(self._snapshot)
-        idx = min(self._insert_index, len(self._document.layers))
+        if self._layer not in self._document.layers:
+            index = min(self._insert_index, len(self._document.layers))
+            self._document.layers.insert(index, self._layer)
 
-        self._document.layers.insert(idx, layer)
         self._state.selected_layer_index = self._insert_index
 
 
 class RemoveLayerCommand(DocumentCommand):
-    """Undo reinserts removed layer; redo removes it again at the same index."""
+    """Undo reinserts the removed layer; redo removes it again at the same index.
 
-    def __init__(self, state: AppState, removed_index: int, removed_snapshot: Layer):
+    The original layer object is reused, avoiding a full pixel copy.
+    """
+
+    def __init__(self, state: AppState, removed_index: int, removed_layer: Layer):
         self._state = state
         self._index = removed_index
-        self._snapshot = clone_layer(removed_snapshot)
+        self._layer = removed_layer
 
     @property
     def description(self) -> str:
@@ -55,29 +63,32 @@ class RemoveLayerCommand(DocumentCommand):
         return "Remove layer"
 
     def undo(self) -> None:
-        """Undo removes the removed layer."""
+        """Reinsert the removed layer at its original index."""
 
-        # Uses clamping to ensure insertion index is valid.
         doc = self._state.current_format
 
         if not doc:
             return
 
-        idx = min(self._index, len(doc.layers))
-        doc.layers.insert(idx, clone_layer(self._snapshot))
+        if self._layer not in doc.layers:
+            index = min(self._index, len(doc.layers))
+            doc.layers.insert(index, self._layer)
 
         self._state.selected_layer_index = self._index
 
     def redo(self) -> None:
-        """Redo removes the removed layer."""
+        """Remove the layer again."""
 
-        # Ensures selection remains valid after deletion.
         doc = self._state.current_format
 
-        if not doc or self._index >= len(doc.layers):
+        if not doc:
             return
 
-        doc.layers.pop(self._index)
+        if 0 <= self._index < len(doc.layers) and doc.layers[self._index] is self._layer:
+            doc.layers.pop(self._index)
+        elif self._layer in doc.layers:
+            doc.layers.remove(self._layer)
+
         layers = doc.layers
 
         if layers:

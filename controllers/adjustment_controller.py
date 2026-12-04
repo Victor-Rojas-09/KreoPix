@@ -131,8 +131,11 @@ class AdjustmentController:
         if not layer:
             return
 
+        before = snapshot.copy().convert("RGBA")
+        after = final_image.copy().convert("RGBA")
+
         push_layer_pixel_command(
-            self._ctx.history, layer, snapshot, final_image, "Curves"
+            self._ctx.history, layer, before, after, "Curves"
         )
 
         self._ctx.state.notify()

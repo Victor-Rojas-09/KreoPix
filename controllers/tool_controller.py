@@ -45,17 +45,20 @@ class ToolController:
 
         image_before = layer.image.copy()
 
+        # Paint on a working copy so history snapshots stay immutable and
+        # undo/redo never needs to duplicate them again.
+        working = layer.image.copy()
+
         brush_points = [BrushPoint(x=p[0], y=p[1], pressure=1.0) for p in points]
 
         brush.apply_stroke(
-            layer.image,
+            working,
             brush_points,
             getattr(brush, "brush_color", (0, 0, 0, 255)),
         )
 
-        image_after = layer.image.copy()
-        image_after = self._apply_selection_constraint(image_before, image_after)
-        layer.image = image_after.copy()
+        image_after = self._apply_selection_constraint(image_before, working)
+        layer.image = image_after
 
         stroke_label = "Eraser" if self._ctx.state.get_tool() == "eraser" else "Brush"
         push_layer_pixel_command(
@@ -160,12 +163,10 @@ class ToolController:
         color = self._ctx.state.get_color()
 
         image_before = layer.image.copy()
-        self._fill_service.fill(layer, x, y, color)
-
-        image_after = layer.image.copy()
+        image_after = self._fill_service.fill_image(layer.image, x, y, color)
         image_after = self._apply_selection_constraint(image_before, image_after)
 
-        layer.image = image_after.copy()
+        layer.image = image_after
 
         push_layer_pixel_command(
             self._ctx.history, layer, image_before, image_after, "Fill"
