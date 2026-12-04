@@ -9,6 +9,12 @@ from pathlib import Path
 from PIL import Image
 
 from core.image.image_format import ImageFormat
+from services.files.project_serializer import (
+    PROJECT_EXTENSION,
+    ProjectFormatError,
+    load_project,
+    save_project,
+)
 from services.images.image_service import ImageService
 
 
@@ -22,10 +28,10 @@ class FileService:
     IMAGE_EXTENSIONS = (".png", ".jpg", ".jpeg", ".bmp")
 
     def open_from_path(self, path) -> ImageFormat:
-        """Open an image file from a known path and wrap it in an ImageFormat.
+        """Open an image or editable project from a known path.
 
         Raises:
-            FileServiceError: when the path is invalid or the image cannot be read.
+            FileServiceError: when the path is invalid or the file cannot be read.
         """
 
         if not path:
@@ -39,6 +45,12 @@ class FileService:
         if not file_path.is_file():
             raise FileServiceError(f"The path is not a file:\n{file_path}")
 
+        if file_path.suffix.lower() == PROJECT_EXTENSION:
+            try:
+                return load_project(file_path)
+            except ProjectFormatError as exc:
+                raise FileServiceError(str(exc)) from exc
+
         try:
             return ImageService.open_image_format(str(file_path))
         except Exception as exc:
@@ -47,16 +59,19 @@ class FileService:
             ) from exc
 
     def save_project(self, image_format: ImageFormat | None, path) -> str | None:
-        """Save the document to disk as a flattened image.
+        """Save the document as an editable ``.kpix`` project.
 
-        Editable project persistence is handled by the project format in a
-        dedicated layer; this method keeps the current flattened-save behaviour.
+        Raises:
+            FileServiceError: when the project cannot be written.
         """
 
         if image_format is None:
             return None
 
-        return self.export_image(image_format, path)
+        try:
+            return save_project(image_format, path)
+        except ProjectFormatError as exc:
+            raise FileServiceError(str(exc)) from exc
 
     def export_image(self, image_format: ImageFormat | None, path) -> str | None:
         """Composite the document and export it as a flat image file."""
